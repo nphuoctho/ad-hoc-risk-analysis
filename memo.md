@@ -1,36 +1,45 @@
-# Consumer Credit Portfolio — Ad-hoc Risk Readout
+# Consumer Credit Portfolio: Ad-hoc Risk Readout
 
-**To:** Risk Policy & Collections leadership  **From:** Credit Risk Analytics
-**As of:** 2025-04-15  ·  **Portfolio:** 3,953-loan consumer book (synthetic)  ·  Delinquency = 30+ DPD throughout
+To: Risk Policy and Collections leadership. From: Credit Risk Analytics.
 
-## TL;DR
-- **The underwriting score has materially drifted (PSI 0.45) — recalibrate now, before it shows up in losses.**
-- **There is safe room to grow:** prime / near-prime good-payers under 60% utilization run 2.5–3.8% bad rates.
-- **Biggest caveat:** single synthetic snapshot; monthly cohorts are small, so read segment/era cuts, not single months.
+Figures are as of 2025-04-15, on a synthetic consumer book of 3,953 loans. Throughout this memo, a loan is called delinquent once it is 30 or more days past due.
+
+## Summary
+
+The application score we underwrite on has drifted. Its population stability index between older and newer loans is 0.45, well past the 0.25 mark where a model is normally retrained, and that is the one finding that needs action this quarter. Set against it, there is room to grow safely: prime and near-prime customers who pay on time and stay under 60% of their limit run bad rates of only 2.5% to 3.8%. The main caveat is that all of this rests on a single synthetic snapshot with small monthly cohorts, so the segment and era cuts hold up while individual months do not.
 
 ## Background
-Six ad-hoc questions — limit policy, underwriting drift, collections priority, amount-band risk, score stability, and segment economics — answered on one point-in-time cut. Snapshots are leakage-free (a payment made after a date does not count as paid on that date). One delinquency line, 30+ DPD, is used everywhere.
+
+This covers six questions that came up across limit policy, underwriting, collections, and segment strategy, all answered on one point-in-time cut of the book. The snapshots carry no look-ahead: a payment made after a given date is not treated as paid on that date. A single delinquency definition, 30 or more days past due, is used everywhere so the numbers stay comparable.
 
 ## Key findings
-- **Score drift is the headline.** App-score PSI between pre- and post-July-2024 originations is **0.45** (>0.25 ⇒ retrain). The recent book skews to lower scores (sub-600 share 0.9% → 3.8%).
-- **Headroom exists, read by segment × utilization.** Bad rate rises with exposure-to-limit. Prime good-payers below 60% utilization sit at **2.5–3.8%**; customers at ≥100% exposure run **5–16%**. (~50% of customers already carry exposure above their stated limit.)
-- **Small loans, not large, are the riskiest band.** At a fixed 3-month age, the smallest amount tercile is **5.2%** 30+ delinquent vs **1.7%** for the largest — the opposite of the "big loan = adverse selection" intuition.
-- **Roll is segment-driven.** Of 1-30 DPD accounts, 38% cure and 10% worsen over 30 days; **subprime rolls forward 14.7% vs prime 4.9%**.
-- **Economics favour throttling subprime first.** Subprime is **9% of expected revenue but 13% of expected loss** (loss-to-revenue 0.21 — the worst of the three segments).
 
-![App-score distribution drift](docs/charts/chart-q5-score-psi.png)
+The score drift is the headline. Between loans written before and after July 2024, the application-score PSI is 0.45, and anything above 0.25 calls for a retrain. The newer book carries more low scores: the share below 600 rose from about 1% to nearly 4%.
+
+There is real headroom on limits, and it tracks utilization. The bad rate climbs with how much of their limit a customer already uses. Prime customers below 60% utilization sit at 2.5% to 3.8%, while those already at or above their full limit run 5% to 16%. About half the book already carries exposure above its stated limit, which is worth watching in its own right.
+
+The riskiest loans are the small ones, not the large ones. Measured at a common age of three months on book, the smallest third of loans are 30+ delinquent at 5.2%, against 1.7% for the largest third. That runs against the usual assumption that big loans drive losses. Here a small loan is mostly a stand-in for a subprime, thin-file borrower.
+
+Where a delinquent loan goes next depends on the segment. Of accounts that are 1 to 30 days late, 38% cure within a month and 10% get worse. Subprime accounts roll into deeper delinquency about three times as often as prime, 14.7% against 4.9%.
+
+On the economics, subprime is the segment to throttle first. It brings in 9% of expected revenue but carries 13% of expected loss, the worst loss-to-revenue ratio of the three at 0.21.
+
+![Application score distribution, older versus newer loans](docs/charts/chart-q5-score-psi.png)
 
 ## Recommendations
-1. **Recalibrate the application score** *(owner: Scorecard/Modeling)* — PSI 0.45 means cut-offs are stale. MOB6 outcomes have only partly moved, so we are still **ahead** of the loss; act before that closes.
-2. **Extend limits selectively** *(owner: Risk Policy)* — raise limits for prime + near-prime good-payers under 60% utilization (**~366 customers**, bad rate ≤8%); **hold** every ≥100%-exposure customer and all subprime.
-3. **Re-sequence collections by roll** *(owner: Collections)* — prioritise subprime and near-prime 1-30 accounts; they drive the bulk of forward roll (3× the prime rate), so the same effort prevents more 31+ inflow.
 
-![Roll-forward from 1-30 DPD by segment](docs/charts/chart-q3-rollrate-segment.png)
+1. Recalibrate the application score (owner: Scorecard and Modeling). A PSI of 0.45 means the cut-offs are stale. The downstream loss has only partly caught up, so there is still time to act before it does.
+2. Extend limits selectively (owner: Risk Policy). Raise limits for the roughly 366 prime and near-prime customers who pay on time and sit under 60% utilization, where the bad rate is 8% or less. Hold the line on anyone already at or above their limit, and on all subprime.
+3. Re-sequence collections by roll risk (owner: Collections). Put subprime and near-prime accounts that are 1 to 30 days late at the front of the queue. They account for most of the forward roll, so the same effort keeps more accounts from reaching 31 days and beyond.
 
-## Methodology & assumptions
-Synthetic 3,953-loan book. Revenue ≈ amount × monthly rate × term; loss ≈ exposure × default rate × **LGD 60% (assumed)**. Vintage and amount-band comparisons fix loan age (MOB) to remove seasoning. Default = observed `status='default'` (below ultimate, by seasoning).
+![Roll-forward rate from 1 to 30 days late, by segment](docs/charts/chart-q3-rollrate-segment.png)
+
+## Method and assumptions
+
+The book is synthetic, 3,953 loans. Expected revenue is the loan amount times the monthly rate times the term; expected loss is exposure times the default rate times a loss-given-default of 60%, which is assumed. Vintage and loan-size comparisons are taken at a fixed loan age so seasoning does not distort them. Default here means the observed status, which sits below the eventual rate because younger loans have not had time to mature.
 
 ## Limitations
-Synthetic data; LGD and the monthly-rate convention are assumed — note the **segment ranking is insensitive to both**. Monthly cohorts are small (n = 50–190), so single-month moves are noise. No collection-action data, so roll rates are **observed**, not net of collections effort. **This isn't conclusive on subprime vintage drift** — the post-drift subprime sample (n = 91) sits within sampling noise.
 
-*Appendix — full SQL (6 queries), all 5 charts, and reproduction steps: see the repository.*
+The data is synthetic, and both the loss-given-default and the reading of the interest rate as monthly are assumptions, though neither changes the ranking across segments. Monthly cohorts are small, between 50 and 190 loans, so a single month is noisy and the conclusions lean on segment and era cuts. There is no collection-action data, so the roll rates are what was observed rather than what collections effort changed. The subprime vintage-drift result is not conclusive: with only 91 post-drift subprime loans, it sits inside the noise.
+
+Appendix: the full SQL for all six questions, the five charts, and the steps to reproduce are in the repository.

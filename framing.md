@@ -1,84 +1,36 @@
-# Framing — turning 6 ambiguous asks into answerable analyses
+# Framing: turning six vague questions into something measurable
 
-> The hard part of ad-hoc risk work is not the SQL — it is deciding *what* to
-> measure when the question is vague. This file records, for each of the six
-> questions, how it was scoped: the metric, the cohort, and the assumptions that
-> a stakeholder must agree with before trusting the answer.
+The harder half of ad-hoc risk work is deciding what to measure when the question is loose, not writing the SQL once that is settled. This file records, for each of the six questions, how it was scoped: what the question actually asked, the metric I settled on, and the assumptions a stakeholder would need to agree with before trusting the answer.
 
-**Shared context.** Synthetic portfolio, 3,953 loans / 58,896 installments, three
-risk segments (prime / near_prime / subprime). Observation cut-off `as_of =
-2025-04-15`. App-score quality is engineered to drop after `2024-07-01`. Every
-analysis is **point-in-time**: an installment counts as unpaid at a date if it is
-never paid *or* paid after that date.
+A few things hold across all six. The portfolio is synthetic, 3,953 loans and 58,896 installments, across three risk segments (prime, near-prime, subprime). The observation date is 2025-04-15, and the application score is engineered to weaken after 2024-07-01. Every analysis is point-in-time: an installment counts as unpaid on a given date if it was never paid, or if it was paid only after that date. And there is one delinquency definition everywhere, 30 or more days past due. Customers here routinely pay a few days late, so a "one or more days late" rule would tag roughly 90% of the book and carry no signal; 30 days marks a genuinely missed cycle.
 
-**One delinquency definition, used everywhere: 30+ DPD.** Good payers here pay a
-few days late every month, so a "1+ DPD" rule labels ~90% of the book delinquent —
-noise. 30+ DPD = a genuinely missed cycle.
+## Q1. Limit increase
 
----
+The ask was whether we can raise limits for good customers, which leaves both "good" and "utilization" undefined, and these are installment loans rather than a revolving line. I read it as: among customers who pay on time, which combinations of segment and utilization have low bad rates and are therefore safe to extend. The metric is a customer-level 30+ bad rate, split by segment and by utilization bucket. A good payer is one whose worst loan is under 30 days past due at the cut-off; utilization is total exposure over the credit limit, which can run above 100% because a customer holds several loans; and the figures are rolled up to the customer, not the loan. The thing to flag is that this is exposure against limit, not revolving usage, and about half the book already sits at or above 100%.
 
-### Q1 — Limit increase
-- **Ambiguous because:** "good customer" and "utilization" are undefined; these are
-  installment loans, not a revolving line.
-- **Reframe:** among *good payers*, which segment × utilization cells have low bad
-  rates (safe to extend) vs high (already over-levered)?
-- **Metric:** customer-level 30+ DPD bad rate, by segment × utilization bucket.
-- **Key choices:** *good payer* = worst loan DPD < 30 at as_of; *utilization* =
-  total exposure / credit_limit (exposure-to-limit, can exceed 100%); rolled to the
-  **customer** (a customer holds several loans).
-- **Caveat:** utilization here is not revolving usage; ~50% of customers already sit
-  at ≥100% exposure.
+## Q2. Vintage drift
 
-### Q2 — Vintage drift
-- **Ambiguous because:** "getting worse" has no horizon; recent cohorts are younger.
-- **Reframe:** at a **fixed age (MOB6)**, are newer origination cohorts more
-  delinquent, and in which segment?
-- **Metric:** 30+ DPD at each loan's own issue+6mo date; only loans seasoned to MOB6.
-- **Key choices:** fix MOB to kill seasoning bias; compare pre/post `2024-07-01`.
-- **Caveat:** monthly cohorts are small (n=50–190) → read the era cut, not single
-  months.
+"Getting worse" has no horizon, and recent cohorts are younger, so a naive comparison would just show that newer loans have had less time to go bad. I fixed the age instead: at six months on book, are newer cohorts more delinquent, and in which segment. The metric is the 30+ rate measured at each loan's own six-month mark, counting only loans old enough to have reached it. Fixing the age removes the seasoning bias, and the cleaner read is loans written before 2024-07-01 against those after. Because monthly cohorts are small, the before-and-after cut is what to trust, not single months.
 
-### Q3 — Roll rate
-- **Ambiguous because:** "1-30 → 60+ in 30 days" is mechanically a 2-step move.
-- **Reframe:** of accounts at 1-30 DPD, what share **roll forward** (→31+) vs **cure**
-  (→0) over the next 30 days, and which segment rolls most?
-- **Metric:** bucket transition between two snapshots 30 days apart (T0=2025-03-15,
-  T1=2025-04-15).
-- **Key choices:** report roll-forward + cure, not a literal "→60+".
-- **Caveat:** no collection-action data → this is *observed* roll, not roll net of
-  collections effort; past 31+ the synthetic book shows ~0% cure.
+## Q3. Roll rate
 
-### Q4 — Amount band risk
-- **Ambiguous because:** "worst / fastest deteriorating" — level or trend? bands how?
-- **Reframe:** at a **fixed age (MOB3)**, which amount tercile is most delinquent, and
-  is any band deteriorating post-drift?
-- **Metric:** 30+ DPD at issue+3mo, by amount tercile × era.
-- **Key choices:** NTILE(3) on amount; fix MOB so the comparison is age-controlled.
-- **Finding worth flagging:** small loans are riskiest — *opposite* of the intuitive
-  "big loan = adverse selection". Small amount proxies subprime/thin-file borrowers.
+Read literally, "1 to 30 days late moving to 60-plus in 30 days" is a two-step move, so I reframed it. Of accounts that are 1 to 30 days late, what share roll forward to a worse bucket and what share cure back to current over the next 30 days, and which segment rolls most. The metric is the bucket transition between two snapshots 30 days apart, 2025-03-15 and 2025-04-15. I report both the roll-forward and the cure rather than a single jump to 60-plus. The caveat is that there is no collection-action data, so this is observed roll rather than roll net of collections effort, and past 31 days the synthetic book essentially never cures.
 
-### Q5 — App-score PSI
-- **Ambiguous because:** which baseline? how many bins? what threshold?
-- **Reframe:** is the underwriting score's distribution stable between pre- and
-  post-drift originations?
-- **Metric:** PSI with fixed score bins (same edges both periods), thresholds
-  <0.10 / 0.10–0.25 / >0.25.
-- **Key choices:** wide fixed bins so none is empty (empty bin → LN(0) blow-up);
-  baseline = pre `2024-07-01`.
+## Q4. Amount band risk
 
-### Q6 — Revenue vs risk
-- **Ambiguous because:** revenue/loss formulas, LGD, and rate convention are unstated.
-- **Reframe:** which segment, if paused, sacrifices the least revenue per unit of
-  loss avoided?
-- **Metric:** expected revenue, expected loss, net, loss-to-revenue by segment.
-- **Key choices (stated):** interest_rate = monthly, simple interest (rate convention
-  does not change the ranking); LGD = 60% assumed (ranking insensitive to LGD);
-  observed default (< ultimate, by seasoning).
+"Worst" or "fastest deteriorating" could mean the level of risk or the trend, and the bands were not defined. I held the age fixed at three months on book and asked which third of loans by amount is most delinquent, and whether any band is worsening after the drift date. The metric is the 30+ rate at three months on book, by amount tercile and by era. The bands are terciles on loan amount, and fixing the age keeps the comparison fair. The finding worth flagging is that small loans are the riskiest, which is the opposite of the usual "big loan equals adverse selection" intuition; here a small amount mostly proxies for a subprime, thin-file borrower.
 
----
+## Q5. Application-score PSI
 
-## Open assumptions a real stakeholder should sign off
-1. 30+ DPD as the single delinquency line (vs 90+ for "default").
-2. LGD = 60% for the revenue/risk math.
-3. interest_rate read as monthly.
-4. Small monthly cohorts → directional, not significance-tested at the month level.
+The baseline, the number of bins, and the threshold were all unstated. I framed it as whether the score's distribution is stable between older and newer loans, measured with a population stability index over fixed score bins that are the same in both periods, read against the standard thresholds of 0.10 and 0.25. The bins are kept wide enough that none is empty, since an empty bin sends the log term to infinity, and the baseline is everything before 2024-07-01.
+
+## Q6. Revenue versus risk
+
+The revenue and loss formulas, the loss-given-default, and the rate convention were all left open. I framed it as which segment, if paused, gives up the least revenue for the most loss avoided, and computed expected revenue, expected loss, net, and the loss-to-revenue ratio by segment. The assumptions are stated up front: the interest rate is read as monthly with simple interest, which does not change the ranking; loss-given-default is assumed at 60%, and the ranking is insensitive to that figure; and default is the observed status, which sits below the eventual rate because of seasoning.
+
+## Assumptions a stakeholder should sign off
+
+1. 30 or more days past due as the single delinquency line, as opposed to 90-plus for a "default" definition.
+2. Loss-given-default of 60% for the revenue and risk math.
+3. The interest rate read as a monthly figure.
+4. Small monthly cohorts, so the results are directional and not significance-tested at the month level.
