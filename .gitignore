@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.uv/
+
+# OS
+.DS_Store
+
+# Never commit cloud credentials
+*application_default_credentials.json
+*service-account*.json
+*.key

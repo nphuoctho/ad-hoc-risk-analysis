@@ -1,0 +1,7 @@
+segment,era,loans,mob6_delinq_30plus
+near_prime,post_drift,252,0.063
+near_prime,pre_drift,634,0.06
+prime,post_drift,272,0.033
+prime,pre_drift,629,0.016
+subprime,post_drift,91,0.088
+subprime,pre_drift,323,0.133

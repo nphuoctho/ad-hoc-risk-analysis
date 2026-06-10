@@ -1,0 +1,4 @@
+segment,loans,exp_revenue,exp_loss,net,loss_to_rev
+subprime,714,2900548,622622,2277926,0.215
+near_prime,1610,11918130,2265665,9652465,0.19
+prime,1629,18269190,1951410,16317779,0.107

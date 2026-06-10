@@ -1,0 +1,13 @@
+segment,util_bucket,customers,good_payers,bad_rate
+near_prime,1_low <30%,36,33,0.083
+near_prime,2_mid 30-60%,151,140,0.073
+near_prime,3_high 60-100%,238,214,0.101
+near_prime,4_over >=100%,385,324,0.158
+prime,1_low <30%,52,50,0.038
+prime,2_mid 30-60%,148,143,0.034
+prime,3_high 60-100%,243,237,0.025
+prime,4_over >=100%,383,363,0.052
+subprime,1_low <30%,22,14,0.364
+subprime,2_mid 30-60%,71,64,0.099
+subprime,3_high 60-100%,108,91,0.157
+subprime,4_over >=100%,163,117,0.282

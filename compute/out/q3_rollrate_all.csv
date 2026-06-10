@@ -1,0 +1,5 @@
+start_bucket,n_start,roll_forward_rate,cured_rate
+0,3413,0.0,0.945
+1-30,359,0.1,0.379
+31-60,22,1.0,0.0
+60+,159,1.0,0.0
